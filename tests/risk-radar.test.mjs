@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { getPairingMultiplier, evaluateActionRisk } from "../assets/risk-radar.js";
-import { n as ACTIONS } from "../assets/game-data-7ekVHjFI.js";
+import { u as ACTIONS } from "../assets/game-data-DZqQn7dC.js";
 
 test("getPairingMultiplier matches game engine Ti rules", () => {
   assert.equal(getPairingMultiplier("female", "male", ACTIONS.vaginal_raw), 1.2);
