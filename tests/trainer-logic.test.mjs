@@ -189,3 +189,31 @@ test("applyTrainerPatch performs immutable updates without mutating input state"
   assert.notEqual(next.activeRunEffect, state.activeRunEffect);
   assert.deepEqual(state, snapshot);
 });
+
+test("V3 stamina, cashDelta, supplies sync, and chastity lock unlock work cleanly", () => {
+  const v3State = makeSampleState({
+    stamina: 20,
+    cash: 150,
+    chastityLockDaysLeft: 7,
+    chastityLockLabel: "7-day lock",
+    items: { testkit: 1, lights: 1, coldShower: 1, pep: 0 },
+    supplies: { condom: 1, testkit: 1, pep: 0, prep: 0, sildenafil: 0, underground_sedative: 0, pregnancy_test: 0 },
+  });
+
+  const next = applyTrainerPatch(v3State, {
+    stamina: 100,
+    cashDelta: 1000,
+    refillItems: true,
+    refillSupplies: true,
+    unlockAll: true,
+  });
+
+  assert.equal(next.stamina, 100);
+  assert.equal(next.cash, 1150);
+  assert.equal(next.chastityLockDaysLeft, 0);
+  assert.equal(next.chastityLockLabel, null);
+  assert.equal(next.items.testkit, 5);
+  assert.equal(next.supplies.testkit, 5);
+  assert.equal(next.supplies.condom, 10);
+  assert.equal(next.supplies.prep, 3);
+});

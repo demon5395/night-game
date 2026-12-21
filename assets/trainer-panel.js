@@ -9,8 +9,15 @@ const COPY = {
     meters: {
       urge: { label: "欲望值", accent: "#fb7185" },
       anxiety: { label: "焦虑值", accent: "#fbbf24" },
+      stamina: { label: "体力值", accent: "#34d399" },
     },
     zeroBtn: "归零",
+    fullBtn: "满格",
+    v3Title: "3.0 经济 & 补给",
+    cashAddBtn: "+¥1,000",
+    condomLabel: (n) => `🛡️ 避孕套 ×${n}`,
+    condomAddBtn: "+3",
+    refillSuppliesBtn: "补满全部药剂",
     itemsTitle: "随身道具数量",
     refillBtn: `一键补满 (≥${TRAINER_REFILL_FLOOR})`,
     items: {
@@ -31,8 +38,15 @@ const COPY = {
     meters: {
       urge: { label: "Urge", accent: "#fb7185" },
       anxiety: { label: "Anxiety", accent: "#fbbf24" },
+      stamina: { label: "Stamina", accent: "#34d399" },
     },
     zeroBtn: "Zero",
+    fullBtn: "Max",
+    v3Title: "V3 Cash & Supplies",
+    cashAddBtn: "+¥1,000",
+    condomLabel: (n) => `🛡️ Condoms ×${n}`,
+    condomAddBtn: "+3",
+    refillSuppliesBtn: "Refill All Supplies",
     itemsTitle: "Tactical Kit Stock",
     refillBtn: `Refill All (≥${TRAINER_REFILL_FLOOR})`,
     items: {
@@ -87,6 +101,12 @@ export function TrainerPanel({ state, locale = "zh", onPatchState, onTap }) {
 
   const urgeValue = sanitizeMeterDisplay(state.urge);
   const anxietyValue = sanitizeMeterDisplay(state.anxiety);
+  const hasStamina = typeof state.stamina === "number";
+  const staminaValue = hasStamina ? sanitizeMeterDisplay(state.stamina) : 100;
+  const hasSupplies = Boolean(state.supplies && typeof state.supplies === "object");
+  const cashValue = sanitizeCountDisplay(state.cash);
+  const condomCount = sanitizeCountDisplay(state.supplies?.condom);
+  const chastityDays = sanitizeCountDisplay(state.chastityLockDaysLeft);
   const partner = state.currentPartner;
 
   const hasLock =
@@ -96,12 +116,16 @@ export function TrainerPanel({ state, locale = "zh", onPatchState, onTap }) {
     Boolean(partner?.demonPepBroken) ||
     Boolean(state.activeRunEffect?.lockClinic) ||
     Boolean(state.activeRunEffect?.lockTools) ||
+    chastityDays > 0 ||
     urgeValue >= 100 ||
     anxietyValue >= 100;
 
   const meterConfigs = [
-    { key: "urge", value: urgeValue, meta: text.meters.urge },
-    { key: "anxiety", value: anxietyValue, meta: text.meters.anxiety },
+    { key: "urge", value: urgeValue, resetTo: 0, resetLabel: text.zeroBtn, meta: text.meters.urge },
+    { key: "anxiety", value: anxietyValue, resetTo: 0, resetLabel: text.zeroBtn, meta: text.meters.anxiety },
+    ...(hasStamina
+      ? [{ key: "stamina", value: staminaValue, resetTo: 100, resetLabel: text.fullBtn, meta: text.meters.stamina }]
+      : []),
   ];
 
   return jsxRuntime.jsxs("div", {
@@ -174,7 +198,7 @@ export function TrainerPanel({ state, locale = "zh", onPatchState, onTap }) {
                         jsxRuntime.jsx("button", {
                           type: "button",
                           "data-trainer-zero": meter.key,
-                          onClick: () => applyPatch({ [meter.key]: 0 }),
+                          onClick: () => applyPatch({ [meter.key]: meter.resetTo }),
                           className: "surface-etched cursor-pointer rounded-xl",
                           style: {
                             padding: "2px 9px",
@@ -184,7 +208,7 @@ export function TrainerPanel({ state, locale = "zh", onPatchState, onTap }) {
                             background: "rgba(255, 255, 255, 0.08)",
                             border: "1px solid rgba(255, 255, 255, 0.16)",
                           },
-                          children: text.zeroBtn,
+                          children: meter.resetLabel,
                         }),
                       ],
                     }),
@@ -310,6 +334,105 @@ export function TrainerPanel({ state, locale = "zh", onPatchState, onTap }) {
                 }),
               ],
             }),
+            hasSupplies &&
+              jsxRuntime.jsxs("div", {
+                style: {
+                  borderTop: "1px solid rgba(255, 255, 255, 0.1)",
+                  paddingTop: "8px",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "6px",
+                },
+                children: [
+                  jsxRuntime.jsxs("div", {
+                    style: {
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "6px",
+                    },
+                    children: [
+                      jsxRuntime.jsx("span", {
+                        style: { fontSize: "11px", fontWeight: 700, color: "#fde68a" },
+                        children: `${text.v3Title} · ¥${cashValue.toLocaleString("en-US")}`,
+                      }),
+                      jsxRuntime.jsx("button", {
+                        type: "button",
+                        "data-trainer-add-cash": "true",
+                        onClick: () => applyPatch({ cashDelta: 1000 }),
+                        className: "surface-etched cursor-pointer rounded-xl",
+                        style: {
+                          padding: "2px 9px",
+                          fontSize: "11px",
+                          fontWeight: 700,
+                          color: "#fde68a",
+                          background: "rgba(245, 158, 11, 0.18)",
+                          border: "1px solid rgba(251, 191, 36, 0.45)",
+                        },
+                        children: text.cashAddBtn,
+                      }),
+                    ],
+                  }),
+                  jsxRuntime.jsxs("div", {
+                    style: {
+                      display: "grid",
+                      gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                      gap: "6px",
+                    },
+                    children: [
+                      jsxRuntime.jsxs("div", {
+                        style: {
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          gap: "4px",
+                          padding: "5px 7px",
+                          borderRadius: "10px",
+                          background: "rgba(255, 255, 255, 0.05)",
+                          border: "1px solid rgba(255, 255, 255, 0.1)",
+                        },
+                        children: [
+                          jsxRuntime.jsx("span", {
+                            style: { fontSize: "11px", whiteSpace: "nowrap" },
+                            children: text.condomLabel(condomCount),
+                          }),
+                          jsxRuntime.jsx("button", {
+                            type: "button",
+                            "data-trainer-add-condom": "true",
+                            onClick: () => applyPatch({ suppliesDelta: { condom: 3 } }),
+                            className: "surface-etched cursor-pointer rounded-xl",
+                            style: {
+                              padding: "1px 7px",
+                              fontSize: "11px",
+                              fontWeight: 700,
+                              color: "#e0f2fe",
+                              background: "rgba(56, 189, 248, 0.18)",
+                              border: "1px solid rgba(56, 189, 248, 0.4)",
+                              flexShrink: 0,
+                            },
+                            children: text.condomAddBtn,
+                          }),
+                        ],
+                      }),
+                      jsxRuntime.jsx("button", {
+                        type: "button",
+                        "data-trainer-refill-supplies": "true",
+                        onClick: () => applyPatch({ refillItems: true, refillSupplies: true }),
+                        className: "surface-etched cursor-pointer rounded-xl",
+                        style: {
+                          padding: "5px 8px",
+                          fontSize: "11px",
+                          fontWeight: 700,
+                          color: "#a7f3d0",
+                          background: "rgba(16, 185, 129, 0.18)",
+                          border: "1px solid rgba(52, 211, 153, 0.4)",
+                        },
+                        children: text.refillSuppliesBtn,
+                      }),
+                    ],
+                  }),
+                ],
+              }),
             jsxRuntime.jsxs("div", {
               style: {
                 borderTop: "1px solid rgba(255, 255, 255, 0.1)",

@@ -7,6 +7,16 @@ export const TRAINER_ITEM_KEYS = Object.freeze([
 
 export const TRAINER_REFILL_FLOOR = 5;
 
+export const TRAINER_SUPPLY_DEFAULTS = Object.freeze({
+  condom: 10,
+  testkit: 5,
+  pep: 5,
+  prep: 3,
+  sildenafil: 3,
+  underground_sedative: 3,
+  pregnancy_test: 3,
+});
+
 /**
  * Clamp a meter value (urge / anxiety) to an integer within [0, 100].
  * Non-finite or non-numeric inputs safely fall back to the existing value.
@@ -95,6 +105,51 @@ function buildUnlockedRunEffect(runEffect) {
   };
 }
 
+function buildNextSupplies(currentSupplies, suppliesDelta, refillSupplies, nextItems) {
+  if (!currentSupplies || typeof currentSupplies !== "object") {
+    return currentSupplies;
+  }
+
+  const hasDelta = suppliesDelta !== null && typeof suppliesDelta === "object";
+  const next = { ...currentSupplies };
+  let changed = false;
+
+  if (nextItems && typeof nextItems === "object") {
+    for (const mirrorKey of ["testkit", "pep"]) {
+      if (typeof nextItems[mirrorKey] === "number" && next[mirrorKey] !== nextItems[mirrorKey]) {
+        next[mirrorKey] = nextItems[mirrorKey];
+        changed = true;
+      }
+    }
+  }
+
+  if (hasDelta) {
+    for (const [key, delta] of Object.entries(suppliesDelta)) {
+      if (!Object.hasOwn(suppliesDelta, key)) continue;
+      if (typeof delta !== "number" || !Number.isFinite(delta)) continue;
+      const startCount = clampItemCount(next[key], 0);
+      const updated = Math.max(0, startCount + Math.round(delta));
+      if (updated !== next[key]) {
+        next[key] = updated;
+        changed = true;
+      }
+    }
+  }
+
+  if (refillSupplies === true) {
+    for (const [key, floor] of Object.entries(TRAINER_SUPPLY_DEFAULTS)) {
+      const startCount = clampItemCount(next[key], 0);
+      const updated = Math.max(startCount, floor);
+      if (updated !== next[key]) {
+        next[key] = updated;
+        changed = true;
+      }
+    }
+  }
+
+  return changed ? next : currentSupplies;
+}
+
 /**
  * Immutably apply a trainer patch to the game state.
  */
@@ -114,6 +169,24 @@ export function applyTrainerPatch(state, patch) {
     items: nextItems,
   };
 
+  if (Object.hasOwn(patch, "stamina") && typeof state.stamina === "number") {
+    nextState.stamina = clampMeter(patch.stamina, state.stamina);
+  }
+
+  if (typeof patch.cashDelta === "number" && Number.isFinite(patch.cashDelta)) {
+    const startCash = clampItemCount(state.cash, 0);
+    nextState.cash = Math.max(0, startCash + Math.round(patch.cashDelta));
+  }
+
+  if (state.supplies && typeof state.supplies === "object") {
+    nextState.supplies = buildNextSupplies(
+      state.supplies,
+      patch.suppliesDelta,
+      patch.refillSupplies,
+      nextItems
+    );
+  }
+
   if (patch.clearInfections === true) {
     nextState.activeInfections = [];
     nextState.lastRiskyDayOffset = null;
@@ -124,6 +197,10 @@ export function applyTrainerPatch(state, patch) {
   if (patch.unlockAll === true) {
     nextState.currentPartner = buildUnlockedPartner(state.currentPartner);
     nextState.activeRunEffect = buildUnlockedRunEffect(state.activeRunEffect);
+    if (Object.hasOwn(state, "chastityLockDaysLeft") || (state.chastityLockDaysLeft ?? 0) > 0) {
+      nextState.chastityLockDaysLeft = 0;
+      nextState.chastityLockLabel = null;
+    }
   }
 
   return nextState;

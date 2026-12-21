@@ -1,4 +1,4 @@
-import { a as PATHOGENS, u as ACTIONS } from "./game-data-DZqQn7dC.js";
+import { a as PATHOGENS, z as ACTIONS } from "./game-data-CNsZ2MsO.js";
 
 const DOLL_STAGE_MULTIPLIERS = {
   1: 0.25,
@@ -91,6 +91,11 @@ function buildLabel(level, combinedProb, specialType, isZh) {
       return isZh
         ? "特殊机制 · 0% 经典STI（深渊多轮）"
         : "Abyssal Hazard · 0% Classic STI";
+    }
+    if (specialType === "christmas_visitor") {
+      return isZh
+        ? "圣诞彩蛋 · 0% 经典STI"
+        : "Holiday Visitor · 0% Classic STI";
     }
     if (combinedProb > 0) {
       return isZh ? `特殊隐患 · 感染风险 ${pct}` : `Special Hazard · ${pct} Risk`;
@@ -362,6 +367,21 @@ export function evaluateActionRisk(options = {}) {
           : "😈 Abyssal Succubus: 0% classic STI risk, but forces 7 abyssal rounds and bed-bind lock",
       ],
       label: buildLabel("special", 0, "hell_succubus", isZh),
+    };
+  }
+
+  if (resolvedSpecialType === "christmas_visitor") {
+    return {
+      level: "special",
+      maxProb: 0,
+      combinedProb: 0,
+      pathogens: [],
+      specialNotes: [
+        isZh
+          ? "🎄 圣诞使者：0% 经典 STI 风险（雪夜谜语彩蛋互动，可开礼盒/解锁贞操锁）"
+          : "🎄 Holiday Visitor: 0% classic STI risk (festive riddle encounter with gift boxes)",
+      ],
+      label: buildLabel("special", 0, "christmas_visitor", isZh),
     };
   }
 
