@@ -1,5 +1,5 @@
 import { r as React, j as jsxRuntime } from "./vendor-react-BgWCUZd2.js";
-import { a as PATHOGENS } from "./game-data-CNsZ2MsO.js";
+import { a as PATHOGENS } from "./game-data-IBYc_x_A.js";
 import {
   evaluateActionRisk,
   formatPercent,
